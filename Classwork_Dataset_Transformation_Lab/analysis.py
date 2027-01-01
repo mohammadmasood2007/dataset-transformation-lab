@@ -1,53 +1,96 @@
 from pathlib import Path
-import pandas as pd
-import numpy as np
 
-# Loading data
+import numpy as np
+import pandas as pd
+
+# Load the CSV from the same folder as this script.
 BASE_DIR = Path(__file__).resolve().parent
 CSV_PATH = BASE_DIR / "day02_usage.csv"
-
 df = pd.read_csv(CSV_PATH)
 
-# Convert columns to NumPy arrays
+# Convert each app column into a NumPy array.
 tochat = df["Chat"].to_numpy()
 tovideo = df["Video"].to_numpy()
 tostudy = df["Study"].to_numpy()
-togames = df["Games"].to_numpy()#data type = int 64
+togames = df["Games"].to_numpy()
 
-# Length of each array
-print(len(tochat))
-print(len(tovideo))
-print(len(tostudy))
-print(len(togames))
+# Print the number of days, total minutes and daily average for each app.
+print("Chat days:", len(tochat))
+print("Video days:", len(tovideo))
+print("Study days:", len(tostudy))
+print("Games days:", len(togames))
 
-# Total minutes
-total_minutes_chat = tochat.sum()
-total_minutes_video = tovideo.sum()
-total_minutes_study = tostudy.sum()
-total_minutes_games = togames.sum()
+print("Total Chat Minutes:", tochat.sum())
+print("Total Video Minutes:", tovideo.sum())
+print("Total Study Minutes:", tostudy.sum())
+print("Total Games Minutes:", togames.sum())
 
-# Average minutes
-avg_chat = tochat.mean().round(1)
-avg_video = round(tovideo.mean(), 1)
-avg_study = tostudy.mean().round(1)
-avg_games = togames.mean().round(1)
+print("Average Chat Minutes:", round(tochat.mean(), 1))
+print("Average Video Minutes:", round(tovideo.mean(), 1))
+print("Average Study Minutes:", round(tostudy.mean(), 1))
+print("Average Games Minutes:", round(togames.mean(), 1))
 
-# Print totals
-print(f"Total Chat Minutes: {total_minutes_chat}")
-print(f"Total Video Minutes: {total_minutes_video}")
-print(f"Total Study Minutes: {total_minutes_study}")
-print(f"Total Games Minutes: {total_minutes_games}")
-
-# Print averages
-print(f"Average Chat Minutes: {avg_chat}")
-print(f"Average Video Minutes: {avg_video}")
-print(f"Average Study Minutes: {avg_study}")
-print(f"Average Games Minutes: {avg_games}")
-
-
+# Compare study time with gaming time.
 difference = tostudy - togames
-print(difference)
+days = df["Day"].to_numpy()
 
-print(difference.argmax())
-print(difference.argmin())
+print("Best day:", days[difference.argmax()])
+print("Worst day:", days[difference.argmin()])
 
+# Build one table with a row for each day and a column for each app.
+apps = ["Chat", "Video", "Study", "Games"]
+usage = df[apps].to_numpy()
+print("Usage shape:", usage.shape)
+
+# Find each day's total and most-used app.
+daily_totals = usage.sum(axis=1)
+winner_indices = usage.argmax(axis=1)
+winners = np.array(apps)[winner_indices]
+
+print("Top app each day:", winners)
+print("Busiest day:", days[daily_totals.argmax()])
+print("Busiest day's total minutes:", daily_totals.max())
+
+# Treat days 6 and 7 of each week as weekends.
+weekend = np.isin(days % 7, [6, 0])
+
+# Calculate each app's share of the day's total minutes.
+shares = np.divide(
+    usage * 100,
+    daily_totals[:, None],
+    out=np.zeros_like(usage, dtype=float),
+    where=daily_totals[:, None] != 0
+)
+
+print("Daily percentage totals:", shares.sum(axis=1).round(2))
+
+# Summarize all 30 days for each app.
+summary = pd.DataFrame({
+    "App": apps,
+    "Total_min": usage.sum(axis=0),
+    "Avg_per_day": usage.mean(axis=0).round(1),
+    "Peak_min": usage.max(axis=0),
+    "Peak_day": days[usage.argmax(axis=0)],
+    "Zero_days": (usage == 0).sum(axis=0),
+    "Avg_share_pct": shares.mean(axis=0).round(2),
+    "Days_won": np.bincount(winner_indices, minlength=len(apps)),
+    "Weekend_avg": usage[weekend].mean(axis=0).round(1),
+    "Weekday_avg": usage[~weekend].mean(axis=0).round(1)
+})
+
+# Save and display the summary.
+summary.to_csv(BASE_DIR / "day02_summary.csv", index=False)
+print(summary.to_string(index=False))
+print("Summary shape:", summary.shape)
+
+# Report three findings from the dataset.
+top_app = summary.loc[summary["Total_min"].idxmax()]
+change = summary["Weekend_avg"] - summary["Weekday_avg"]
+largest_change = change.abs().idxmax()
+
+print(f"{top_app['App']} had the highest total at {top_app['Total_min']} minutes.")
+print(f"The busiest day was day {days[daily_totals.argmax()]} with {daily_totals.max()} minutes.")
+print(
+    f"{apps[largest_change]} had the biggest weekend change: "
+    f"{change.iloc[largest_change]:+.1f} minutes per day compared with weekdays."
+)
