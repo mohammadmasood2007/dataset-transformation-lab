@@ -6,9 +6,9 @@ Every student gets the SAME COLUMNS and DIFFERENT NUMBERS.
 Your answers will not match your neighbour's. Copying is pointless.
 
 HOW TO RUN
-  1. Save this file as generate_app_usage.py
-  2. Change ROLL_NUMBER below to YOUR roll number
-  3. python generate_app_usage.py
+  1. Open the terminal in the folder containing data.py
+  2. Run python data.py
+  3. Enter YOUR roll number
   4. Confirm day02_usage.csv appeared in the same folder
 """
 
@@ -16,8 +16,8 @@ import csv
 import random
 
 # ---------------------------------------------------------------
-# CHANGE THIS LINE ONLY
-ROLL_NUMBER = "24A91A0000"
+# ENTER YOUR ROLL NUMBER IN THE TERMINAL
+ROLL_NUMBER = input("Enter your roll number: ").strip().upper()
 # ---------------------------------------------------------------
 
 APPS = ["Chat", "Video", "Study", "Games"]
@@ -58,7 +58,6 @@ def main():
 
     print("Created day02_usage.csv")
     print("Rows:", len(rows), " Columns:", ["Day"] + APPS)
-    print("Seed used:", ROLL_NUMBER)
     print()
     print("First 3 rows:")
     for r in rows[:3]:
